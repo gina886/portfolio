@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Construction Company Procurement Workflow</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f5f4f0; color: #1a1a1a; }
+
+  .page-header {
+    background: #1a1a1a; color: #fff;
+    padding: 20px 32px 18px;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    border-bottom: 2px solid #1a6b3c;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 2px; line-height: 1; }
+  .logo .con { color: #1a6b3c; }
+  .subtitle { font-size: 10px; color: #555; margin-top: 6px; letter-spacing: .18em; text-transform: uppercase; }
+
+  .tab-nav {
+    position: fixed; top: 88px; left: 0; right: 0; z-index: 190;
+    background: #1a1a1a; border-bottom: 1px solid #2a2a2a;
+    display: flex; align-items: center; padding: 0 32px; gap: 0; overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 14px 18px; font-size: 10px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+    cursor: pointer; border: none; background: none;
+    color: #555; border-bottom: 3px solid transparent;
+    margin-bottom: -1px; transition: all .15s; flex-shrink: 0;
+  }
+  .tab-btn:hover { color: #ccc; }
+  .tab-btn.active { color: #fff; border-bottom-color: #1a6b3c; }
+
+  .legend-bar {
+    position: fixed; top: 146px; left: 0; right: 0; z-index: 180;
+    background: #fafaf8; border-bottom: 1px solid #e0ddd6;
+    display: flex; align-items: center; padding: 6px 32px; gap: 14px; flex-wrap: wrap;
+  }
+  .legend-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #888; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #555; }
+  .role-dot-lg { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 7px; font-weight: 700; color: #fff; flex-shrink: 0; }
+
+  .pages { margin-top: 196px; }
+  .page { display: none; padding: 28px 32px 48px; }
+  .page.active { display: block; }
+
+  .section-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 28px;
+    padding-bottom: 14px; border-bottom: 2px solid #1a1a1a;
+  }
+  .section-badge {
+    background: #1a1a1a; color: #1a6b3c;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; padding: 4px 10px; border-radius: 4px;
+  }
+  .section-header h2 { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+  /* ── Flow diagram ── */
+  .flow-diagram { display: flex; flex-direction: column; align-items: center; max-width: 520px; margin: 0 auto; }
+
+  /* Actor bubble */
+  .actor {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; font-weight: 700; color: #fff; flex-shrink: 0;
+    box-shadow: 0 4px 8px rgba(0,0,0,.2), inset 0 -3px 6px rgba(0,0,0,.15);
+    position: relative; text-shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  .actor::before {
+    content: ''; position: absolute; top: 6px; left: 8px;
+    width: 40%; height: 30%;
+    background: radial-gradient(ellipse, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 100%);
+    border-radius: 50%;
+  }
+  .actor.ca  { background: radial-gradient(circle at 35% 35%, #ffb347, #e07000); color: #fff; }
+  .actor.sm  { background: radial-gradient(circle at 35% 35%, #7de89a, #1a8a3a); color: #fff; }
+  .actor.pm  { background: radial-gradient(circle at 35% 35%, #7ec8f7, #1a6ecf); color: #fff; }
+  .actor.ccm { background: radial-gradient(circle at 35% 35%, #5ecec7, #1a6e6a); color: #fff; }
+  .actor.sub { background: radial-gradient(circle at 35% 35%, #b0b0b0, #666); color: #fff; }
+  .actor.hse { background: radial-gradient(circle at 35% 35%, #f08080, #c0392b); color: #fff; }
+
+  .actors-row { display: flex; gap: 6px; margin-bottom: 8px; justify-content: center; flex-wrap: wrap; }
+  .actor-label { font-size: 8px; color: #888; text-align: center; margin-top: 3px; }
+
+  /* Process node */
+  .proc {
+    background: #f5c800; border: 2px solid #c8a000;
+    border-radius: 6px; padding: 11px 16px;
+    font-size: 11px; font-weight: 700; text-align: center;
+    text-transform: uppercase; line-height: 1.4;
+    width: 100%; color: #1a1a1a;
+  }
+  .proc.procore { background: #0f4a8a; border-color: #0a3060; color: #fff; }
+  .proc.end-node { background: #2a2a2a; border-color: #111; color: #fff; border-radius: 24px; }
+
+  /* Arrow */
+  .arrow { display: flex; flex-direction: column; align-items: center; margin: 4px 0; }
+  .arrow-line { width: 2px; height: 20px; background: #666; }
+  .arrow-head { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #666; }
+
+  /* Decision diamond */
+  .diamond-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .diamond-row { display: flex; align-items: center; justify-content: center; position: relative; min-height: 72px; width: 100%; }
+  .decision {
+    width: 64px; height: 64px; background: #1a1a1a;
+    transform: rotate(45deg); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .decision-label {
+    transform: rotate(-45deg); font-size: 8px; font-weight: 700;
+    color: #c9a84c; text-align: center; line-height: 1.2;
+    letter-spacing: .04em; text-transform: uppercase; width: 56px;
+  }
+  .no-branch {
+    position: absolute; left: calc(50% - 110px);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  }
+  .branch-no  { font-size: 10px; color: #c0392b; font-weight: 700; }
+  .branch-yes { font-size: 10px; color: #1a7a1a; font-weight: 700; margin-top: 6px; }
+
+  /* Note */
+  .note { font-size: 10px; color: #666; font-style: italic; text-align: center; margin: 6px 0; line-height: 1.4; }
+
+  /* GAP badge */
+  .gap-badge {
+    background: #e24b4a; color: #fff; font-size: 9px; font-weight: 700;
+    padding: 2px 10px; border-radius: 10px; text-transform: uppercase;
+    letter-spacing: .04em; margin: 8px auto; display: inline-block;
+  }
+
+  /* GAP box (dashed red border like screenshot) */
+  .gap-box {
+    border: 1.5px dashed #e24b4a; border-radius: 6px;
+    background: #fff5f5; padding: 10px 12px;
+    font-size: 10px; line-height: 1.5; color: #7f1d1d;
+    width: 100%; margin: 8px 0; text-align: center;
+  }
+  .gap-box .gap-title { font-weight: 700; color: #e24b4a; margin-bottom: 4px; font-size: 10px; }
+  .gap-box.orange { border-color: #e07000; background: #fff8f0; color: #7c2d12; }
+  .gap-box.orange .gap-title { color: #e07000; }
+
+  /* Section note */
+  .section-note {
+    background: #fff; border: 1px solid #ddd;
+    border-left: 4px solid #1a6b3c; border-radius: 4px;
+    padding: 14px 16px; font-size: 11px; line-height: 1.7; color: #333; margin-top: 28px;
+  }
+  .section-note p + p { margin-top: 8px; }
+  .note-variant { font-weight: 700; color: #1a1a1a; }
+
+  /* Page nav */
+  .page-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 16px; border-top: 1px solid #ddd; }
+  .nav-btn { background: #fff; color: #1a1a1a; border: 1px solid #ddd; padding: 8px 20px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; letter-spacing: .04em; text-transform: uppercase; transition: all .15s; }
+  .nav-btn:hover { background: #1a6b3c; color: #fff; border-color: #1a6b3c; }
+  .nav-btn:disabled { background: #fff; color: #ccc; cursor: default; border-color: #eee; }
+  .nav-counter { font-size: 11px; color: #888; }
+</style>
+<style>
+#chat-bubble {
+  position: fixed !important;
+  bottom: 28px !important;
+  right: 28px !important;
+  width: 56px !important;
+  height: 56px !important;
+  background: #1a6b3c !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 20px rgba(26,107,60,0.4) !important;
+  z-index: 9999 !important;
+  transition: transform 0.2s, box-shadow 0.2s;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#chat-bubble:hover { transform: scale(1.08); box-shadow: 0 6px 24px rgba(26,107,60,0.5); }
+
+#chat-panel {
+  position: fixed;
+  bottom: 96px;
+  right: 28px;
+  width: 360px;
+  height: 480px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+  display: none;
+  flex-direction: column;
+  z-index: 9998;
+  overflow: hidden;
+  font-family: sans-serif;
+}
+#chat-panel.open { display: flex; }
+
+#chat-header {
+  background: #1A1A1A;
+  color: #fff;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+#chat-close {
+  background: none;
+  border: none;
+  color: #888;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+  line-height: 1;
+}
+#chat-close:hover { color: #fff; }
+
+#chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #F9F8F5;
+}
+.msg { display: flex; }
+.msg.user { justify-content: flex-end; }
+.msg.assistant { justify-content: flex-start; }
+.msg-bubble {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.msg.user .msg-bubble {
+  background: #1a6b3c;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.msg.assistant .msg-bubble {
+  background: #fff;
+  color: #1A1A1A;
+  border: 1px solid #E8E4DC;
+  border-bottom-left-radius: 4px;
+}
+.msg-bubble.typing { color: #888; font-style: italic; }
+
+#chat-input-area {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #E8E4DC;
+  background: #fff;
+  flex-shrink: 0;
+}
+#chat-input {
+  flex: 1;
+  border: 1px solid #D8D4CC;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  outline: none;
+  color: #1A1A1A;
+}
+#chat-input:focus { border-color: #1a6b3c; }
+#chat-send {
+  width: 38px;
+  height: 38px;
+  background: #1a6b3c;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+#chat-send:hover { background: #155a32; }
+#chat-send:disabled { background: #ccc; cursor: default; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <div class="logo"><span style="color:#fff;">CON</span><span class="con">STRUCT</span></div>
+    <div class="subtitle">Procurement Workflow</div>
+  </div>
+  <div style="padding-top:24px;">
+    <div style="font-size:11px;color:#aaa;font-family:monospace;letter-spacing:.05em;"><span style="color:#fff;">Prepared by Gina</span><span style="color:#1a6b3c;"> / Intern</span></div>
+  </div>
+</div>
+
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="goTo(0)">Step 1 — Procurement Schedule</button>
+  <button class="tab-btn" onclick="goTo(1)">Step 2 — SOW Preparation</button>
+  <button class="tab-btn" onclick="goTo(2)">Step 3 — Select Subbies &amp; EOI</button>
+  <button class="tab-btn" onclick="goTo(3)">Step 4 — RFT Issue</button>
+  <button class="tab-btn" onclick="goTo(4)">Step 5 — Obtain Quotes</button>
+  <button class="tab-btn" onclick="goTo(5)">Step 6 — Selection</button>
+  <button class="tab-btn" onclick="goTo(6)">Step 7 — Recommendation</button>
+  <button class="tab-btn" onclick="goTo(7)">Step 8 — Tender Interview</button>
+  <button class="tab-btn" onclick="goTo(8)">Step 9 — Subcontract Execution</button>
+  <button class="tab-btn" onclick="goTo(9)">Step 10 — Closeout</button>
+</div>
+
+<div class="legend-bar">
+  <span class="legend-title">Roles</span>
+  <div class="legend-item"><div class="actor ca" style="width:22px;height:22px;font-size:6px;">CA</div> Contract Administrator</div>
+  <div class="legend-item"><div class="actor sm" style="width:22px;height:22px;font-size:6px;">SM</div> Site Manager</div>
+  <div class="legend-item"><div class="actor pm" style="width:22px;height:22px;font-size:6px;">PM</div> Project Manager</div>
+  <div class="legend-item"><div class="actor ccm" style="width:22px;height:22px;font-size:6px;">CCM</div> Commercial/Contracts Manager</div>
+  <div class="legend-item"><div class="actor sub" style="width:22px;height:22px;font-size:6px;">SUB</div> Subcontractors</div>
+  <div class="legend-item"><div class="actor hse" style="width:22px;height:22px;font-size:6px;">HSE</div> Health, Safety &amp; Environment</div>
+  <span class="legend-title" style="margin-left:8px;">Nodes</span>
+  <div class="legend-item"><div style="width:14px;height:14px;background:#f5c800;border:2px solid #c8a000;border-radius:2px;"></div> Process step</div>
+  <div class="legend-item"><div style="width:14px;height:14px;background:#1a1a1a;transform:rotate(45deg);border-radius:2px;"></div> Decision</div>
+  <div class="legend-item"><div style="border:1.5px dashed #e24b4a;border-radius:4px;padding:1px 6px;font-size:8px;color:#e24b4a;font-weight:700;">GAP</div> Process gap</div>
+</div>
+
+<div class="pages">
+
+  <!-- ══ PAGE 1: PROCUREMENT SCHEDULE ══ -->
+  <div class="page active" id="page-0">
+    <div class="section-header"><span class="section-badge">01</span><h2>Procurement Schedule</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Prepare Procurement Schedule<br>(review project docs)</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">NO ↺</span><span style="font-size:9px;color:#c0392b;font-weight:600;">Revise</span></div>
+          <div class="decision"><div class="decision-label">PM Approval</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ccm">CCM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">NO ↺</span><span style="font-size:9px;color:#c0392b;font-weight:600;">Revise</span></div>
+          <div class="decision"><div class="decision-label">CCM Approval</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 2</div>
+    </div>
+    <div class="section-note"><span class="note-variant">Process:</span> CA prepares the Procurement Schedule after reviewing all project documents. PM reviews and approves first, followed by CCM. Both approvals are required before proceeding to Step 2.</div>
+    <div class="page-nav">
+      <button class="nav-btn" disabled>← Previous</button>
+      <span class="nav-counter">1 / 10</span>
+      <button class="nav-btn" onclick="goTo(1)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 2: SOW PREPARATION ══ -->
+  <div class="page" id="page-1">
+    <div class="section-header"><span class="section-badge">02</span><h2>SOW Preparation</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Obtain Master Scope of Works from ProcurePro · Review plans &amp; specifications · Create trade-specific SOW</div>
+      <div class="gap-box">
+        <div class="gap-title">△ GAP</div>
+        There is no consistent process to ensure SM receives the SOW for input before it is finalised<br>
+        <span style="color:#c0392b;font-weight:600;">Rec: Send via ProcurePro to trigger formal SM approval workflow</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor sm">SM</div></div>
+      <div class="proc">Provide input &amp; feedback on SOW</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">NO ↺</span><span style="font-size:9px;color:#c0392b;font-weight:600;">Revise</span></div>
+          <div class="decision"><div class="decision-label">PM Approval</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 3</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Process:</span> CA obtains the master scope of works from ProcurePro, reviews all plans and specifications, and creates a trade-specific SOW. SM provides input and feedback before PM approves.
+      <p><span class="note-variant">GAP:</span> Not everyone sends SOW to SM — no consistent process. Recommendation: send via ProcurePro for a formal, traceable approval record.</p>
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(0)">← Previous</button>
+      <span class="nav-counter">2 / 10</span>
+      <button class="nav-btn" onclick="goTo(2)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 3: SELECT SUBBIES & EOI ══ -->
+  <div class="page" id="page-2">
+    <div class="section-header"><span class="section-badge">03</span><h2>Select Subbies &amp; EOI</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div><div class="actor pm">PM</div></div>
+      <div class="proc">Select suitable subcontractors / suppliers from ProcurePro database</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Contact subbies by phone to invite to tender (EOI)</div>
+      <div class="gap-box orange">
+        <div class="gap-title">△ GAP</div>
+        No formal follow-up mechanism after EOI is sent — risk of insufficient subbies before RFT<br>
+        <span style="color:#c0392b;font-weight:600;">Rec: Set EOI deadline; CA manually follows up non-responding subbies before RFT</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div class="proc">Approve final subbie list — per workflow approvals</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Notify unsuccessful subbies that Construction Company has made a selection &amp; invite them to re-tender in future</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 4</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Process:</span> PM and CA select suitable subcontractors from the ProcurePro supplier database. CA contacts them by phone to invite to tender. PM approves the final list per workflow. CA notifies unsuccessful subbies and invites them to re-tender.
+      <p><span class="note-variant">GAP:</span> No follow-up mechanism after EOI is sent. CA should set a clear deadline and manually follow up with non-respondents before RFT is issued.</p>
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(1)">← Previous</button>
+      <span class="nav-counter">3 / 10</span>
+      <button class="nav-btn" onclick="goTo(3)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 4: RFT ISSUE ══ -->
+  <div class="page" id="page-3">
+    <div class="section-header"><span class="section-badge">04</span><h2>RFT / Tender Issue</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Prepare Tender Package</div>
+      <div class="note">Invitation to Tender · Form XXX Scope of Works · Tender Invite Letter · Document Transmittal · Marked up Plans · Specifications · Reports · Construction Programme · BOQ (Construction Company Subcontract Info Only) · Request Lead Time · Request Insurances (SOW, PL, WC, PI if D&amp;C)</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">NO ↺</span><span style="font-size:9px;color:#c0392b;font-weight:600;">Revise</span></div>
+          <div class="decision"><div class="decision-label">PM Approval</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ccm">CCM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">SKIP</span><span style="font-size:9px;color:#888;">if below threshold</span></div>
+          <div class="decision"><div class="decision-label">CCM Approval if ≥ $XXX</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc procore">Send Tender Package via ProcurePro</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor sub">SUB</div></div>
+      <div class="proc">Receive Tender Package</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 5</div>
+    </div>
+    <div class="section-note"><span class="note-variant">Process:</span> CA prepares the full Tender Package and submits for PM approval. If the contract value is above the threshold ($XXX), CCM approval is also required. CA then sends the Tender Package to subbies via ProcurePro.</div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(2)">← Previous</button>
+      <span class="nav-counter">4 / 10</span>
+      <button class="nav-btn" onclick="goTo(4)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 5: OBTAIN QUOTES ══ -->
+  <div class="page" id="page-4">
+    <div class="section-header"><span class="section-badge">05</span><h2>Obtain Quotes</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Contact all tenderers — check clarifications required &amp; ensure quotes submitted by due date</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Reinforce: if prices not broken down into required breakup — submission will be disregarded</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Arrange on site meetings with subbies to ensure understanding of all project requirements &amp; SOW</div>
+      <div class="gap-box orange">
+        <div class="gap-title">△ GAP</div>
+        On site meetings are not consistently arranged for all tender packages
+      </div>
+      <div class="note">If RFIs received during tender period — distribute responses to all tenderers</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 6</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Process:</span> CA follows up all tenderers to ensure quotes are submitted on time. CA arranges site meetings to ensure subbies understand SOW and project requirements. If RFIs are received, CA responds and distributes to all tenderers.
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(3)">← Previous</button>
+      <span class="nav-counter">5 / 10</span>
+      <button class="nav-btn" onclick="goTo(5)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 6: EVALUATE & SELECT ══ -->
+  <div class="page" id="page-5">
+    <div class="section-header"><span class="section-badge">06</span><h2>Selection of Preferred Subcontractor / Supplier</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Assess all quotes — ensure coverage of SOW &amp; specified materials · Review all clarifications / exclusions / assumptions · Request subbies to amend or delete accordingly · Issue scope gap amendments to all tenderers · Complete Tender Comparison Spreadsheet (apple to apple)</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div><div class="actor ca">CA</div></div>
+      <div class="proc">Check ABN, business name &amp; history · New tenderers: check business records &amp; references</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Request SWMS &amp; proof of insurance from subbies</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">NO ↺</span><span style="font-size:9px;color:#c0392b;font-weight:600;">Revise</span></div>
+          <div class="decision"><div class="decision-label">PM Approval</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 7</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Process:</span> CA assesses all quotes, completes Tender Comparison Spreadsheet for apple-to-apple comparison, and reviews all clarifications. PM/CA verify ABN, business history and references. CA requests SWMS and insurance certificates before PM gives final approval.
+      <p><span class="note-variant">GAP:</span> SWMS and insurance certificates are not consistently requested. CA should request these before finalising selection.</p>
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(4)">← Previous</button>
+      <span class="nav-counter">6 / 10</span>
+      <button class="nav-btn" onclick="goTo(6)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 7: RECOMMENDATION ══ -->
+  <div class="page" id="page-6">
+    <div class="section-header"><span class="section-badge">07</span><h2>Subcontractor Recommendation</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Update &amp; finalise Tender Comparison Sheet with any amended subcontract sum / supplier price</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div style="display:flex; gap:12px; width:100%; max-width:520px;">
+        <div style="flex:1;">
+          <div class="proc">Nominate preferred subcontractor: Tender conformance · WHS competence · Suitability · History with Construction Company · Project understanding · Price &amp; payment terms</div>
+        </div>
+        <div style="flex:1;">
+          <div class="proc">Nominate preferred supplier: Supply lead times · Product quality · Supply capability · History with Construction Company · Price &amp; payment terms</div>
+        </div>
+      </div>
+      <div class="note">All approval steps must be completed in ProcurePro</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 8</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Process:</span> CA updates the Tender Comparison Sheet with final prices. PM nominates preferred subcontractor and supplier based on multiple criteria including conformance, WHS, history with Construction Company, and price. All approvers action via ProcurePro workflow before proceeding.
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(5)">← Previous</button>
+      <span class="nav-counter">7 / 10</span>
+      <button class="nav-btn" onclick="goTo(7)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 8: TENDER INTERVIEW ══ -->
+  <div class="page" id="page-7">
+    <div class="section-header"><span class="section-badge">08</span><h2>Tender Interview</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor pm">PM</div><div class="actor ca">CA</div></div>
+      <div class="proc">Determine shortlist of preferred subcontractors · New subbies: request references &amp; make calls · Invite subcontractors to Tender Interview — at head office or on site</div>
+      <div class="note">Must be conducted in person — not via email or online meeting</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div><div class="actor ca">CA</div><div class="actor sub">SUB</div></div>
+      <div class="proc">Both parties sign Tender Interview form (Form XXX) &amp; SOW · Any SOW amendment to be signed by both parties and PM/CCM</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Request SWMS &amp; proof of insurance from subbies</div>
+      <div class="gap-box">
+        <div class="gap-title">△ GAP</div>
+        CA does not consistently request SWMS and proof of insurance during Tender Interview<br>
+        <span style="color:#c0392b;font-weight:600;">Rec: CA to request SWMS and insurance certificates from all subbies at Tender Interview stage</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor sub">SUB</div></div>
+      <div class="proc">If price adjustment required — submit amended quotation</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 9</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Process:</span> PM/CA shortlist preferred subbies and check references for new ones. CA/PM invite them to a face-to-face Tender Interview. Both parties sign the Tender Interview form and SOW. CA requests SWMS and insurance certificates. Any post-interview price adjustments must be submitted as an amended quotation.
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(6)">← Previous</button>
+      <span class="nav-counter">8 / 10</span>
+      <button class="nav-btn" onclick="goTo(8)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 9: SUBCONTRACT EXECUTION ══ -->
+  <div class="page" id="page-8">
+    <div class="section-header"><span class="section-badge">09</span><h2>Subcontract Execution / Supplier Approval</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Complete Construction Company subcontract annexures</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">NO ↺</span><span style="font-size:9px;color:#c0392b;font-weight:600;">Revise</span></div>
+          <div class="decision"><div class="decision-label">PM Approval</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ccm">CCM</div></div>
+      <div class="diamond-wrap">
+        <div class="diamond-row">
+          <div class="no-branch"><span class="branch-no">NO ↺</span><span style="font-size:9px;color:#c0392b;font-weight:600;">Revise</span></div>
+          <div class="decision"><div class="decision-label">CCM Approval</div></div>
+        </div>
+        <span class="branch-yes">YES ↓</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor ca">CA</div></div>
+      <div class="proc">Send subcontract to subcontractor for execution — within 5 business days of approval</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor sub">SUB</div></div>
+      <div class="proc">Execute &amp; return subcontract — within 10 business days, with or without comments</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor pm">PM</div></div>
+      <div class="proc">Notify SM &amp; HSE Coordinator</div>
+      <div class="gap-box">
+        <div class="gap-title">△ GAP</div>
+        HSE is not always notified after subcontract approval
+      </div>
+      <div class="note">Any contract departures including liquidated damages cap to be presented to CCM for final approval via ProcurePro</div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Proceed to Step 10</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Process:</span> CA completes subcontract annexures. PM approves first, then CCM. CA sends subcontract within 5 business days of approval. Subbies return within 10 business days — if not returned, assumed accepted with no amendments. PM notifies SM and HSE. Any contract departures require CCM final approval via ProcurePro.
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(7)">← Previous</button>
+      <span class="nav-counter">9 / 10</span>
+      <button class="nav-btn" onclick="goTo(9)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ══ PAGE 10: CLOSEOUT ══ -->
+  <div class="page" id="page-9">
+    <div class="section-header"><span class="section-badge">10</span><h2>Closeout</h2></div>
+    <div class="flow-diagram">
+      <div class="actors-row"><div class="actor sm">SM</div></div>
+      <div class="proc">Complete Rate Vendor in ProcurePro</div>
+      <div class="gap-box">
+        <div class="gap-title">△ GAP</div>
+        Rate Vendor function in ProcurePro not being used — no performance history for subbies<br>
+        <span style="color:#c0392b;font-weight:600;">Rec: Rate vendors after each subcontract to build supplier performance history for easier future selection</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="actors-row"><div class="actor sm">SM</div></div>
+      <div class="proc">Complete Lessons Learnt</div>
+      <div class="gap-box orange">
+        <div class="gap-title">△ GAP</div>
+        Lessons Learnt completion varies across projects and individuals — no standardised process<br>
+        <span style="color:#c0392b;font-weight:600;">Rec: Complete Lessons Learnt at project close to serve as a reference for future project teams</span>
+      </div>
+      <div class="arrow"><div class="arrow-line"></div><div class="arrow-head"></div></div>
+      <div class="proc end-node">Procurement Package Closed</div>
+    </div>
+    <div class="section-note">
+      <span class="note-variant">Vendor Rating GAP:</span> The Rate Vendor function in ProcurePro is not being used. Rating vendors after each subcontract builds a performance history that makes future supplier selection faster and more informed.
+      <p><span class="note-variant">Lessons Learnt GAP:</span> Completion is inconsistent across projects. All relevant team members should complete Lessons Learnt at project close to build a reference base for future projects.</p>
+    </div>
+    <div class="page-nav">
+      <button class="nav-btn" onclick="goTo(8)">← Previous</button>
+      <span class="nav-counter">10 / 10</span>
+      <button class="nav-btn" disabled>Next →</button>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ═══════════════ AI CHATBOX ═══════════════ -->
+<div id="chat-bubble" onclick="toggleChat()" title="Ask about Procurement workflows">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 2C6.48 2 2 6.48 2 12C2 13.85 2.49 15.58 3.35 17.07L2.05 21.95L6.93 20.65C8.42 21.51 10.15 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2Z" fill="white"/>
+    <path d="M7 10H17M7 14H13" stroke="#1a6b3c" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<div id="chat-panel">
+  <div id="chat-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:8px;height:8px;background:#1a6b3c;border-radius:50%"></div>
+      <span>Procore Assistant</span>
+    </div>
+    <button onclick="toggleChat()" id="chat-close">✕</button>
+  </div>
+  <div id="chat-messages">
+    <div class="msg assistant">
+      <div class="msg-bubble">Hi! I'm Project Analyst's Procore Assistant or you can call me Project Analyst! Feel free to use whichever you're comfortable with. I'm here to help you understand the procurement. What questions do you have for me today?<br><br>If you have any further questions, feel free to reach out to Project Analyst at <a href="/cdn-cgi/l/email-protection#fb9c92959a8cbb8f899e88989495d5989496d59a8e" style="color:#1a6b3c;"><span class="__cf_email__" data-cfemail="dbbcb2b5baac9bafa9bea8b8b4b5f5b8b4b6f5baae">[email&#160;protected]</span></a> 📧</div>
+    </div>
+  </div>
+  <div id="chat-input-area">
+    <input id="chat-input" type="text" placeholder="Ask me anything about Procore workflows..." onkeydown="if(event.key==='Enter')sendMessage()"/>
+    <button id="chat-send" onclick="sendMessage()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+function toggleChat() {
+  document.getElementById('chat-panel').classList.toggle('open');
+  if (document.getElementById('chat-panel').classList.contains('open')) {
+    document.getElementById('chat-input').focus();
+  }
+}
+
+const faqs = [
+  {
+    keywords: ['step 1', 'procurement schedule', 'schedule'],
+    answer: `📅 <b>Step 1 — Procurement Schedule</b><br>The first step in the procurement process — planning all procurement activities for the project.<br><br>
+<b>Workflow:</b><br>
+1. CA prepares the Procurement Schedule by reviewing project documents<br>
+2. PM reviews and approves<br>
+3. Schedule shared with the team<br><br>
+⚠️ <b>GAP:</b> Not always prepared at project start — delays downstream procurement activities.`
+  },
+  {
+    keywords: ['step 2', 'sow', 'scope of works', 'scope preparation', 'sow preparation'],
+    answer: `📋 <b>Step 2 — SOW Preparation</b><br>Defining exactly what each subcontractor is required to deliver.<br><br>
+<b>Workflow:</b><br>
+1. CA drafts the Scope of Works (SOW)<br>
+2. PM reviews and approves<br>
+3. SOW issued to market alongside the RFT<br><br>
+⚠️ <b>GAP:</b> Scope changes not always tracked formally — can lead to cost and scope disputes.`
+  },
+  {
+    keywords: ['step 3', 'select subbies', 'eoi', 'expression of interest', 'subbies', 'subcontractor list'],
+    answer: `🔎 <b>Step 3 — Select Subbies & EOI</b><br>Identifying and shortlisting suitable subcontractors before issuing the formal tender.<br><br>
+<b>Workflow:</b><br>
+1. CA identifies potential subcontractors<br>
+2. Expression of Interest (EOI) issued to gauge interest and capability<br>
+3. Responses reviewed and shortlist prepared<br>
+4. Selected subbies invited to tender<br><br>
+⚠️ <b>GAP:</b> Subcontractor selection not always documented — relies on relationships rather than formal criteria.`
+  },
+  {
+    keywords: ['step 4', 'rft', 'rft issue', 'tender issue', 'request for tender'],
+    answer: `📢 <b>Step 4 — RFT Issue</b><br>Formal invitation for shortlisted subcontractors to submit tenders.<br><br>
+<b>Workflow:</b><br>
+1. CA issues RFT via ProcurePro to shortlisted subbies<br>
+2. RFT includes SOW, drawings, specs and conditions<br>
+3. Closing date set and communicated<br><br>
+⚠️ <b>GAP:</b> Some RFTs still issued via email — no central record or audit trail in ProcurePro.`
+  },
+  {
+    keywords: ['step 5', 'obtain quotes', 'quotes', 'bids', 'submissions'],
+    answer: `💬 <b>Step 5 — Obtain Quotes</b><br>Receiving and managing tender submissions from subcontractors.<br><br>
+<b>Workflow:</b><br>
+1. Subcontractors submit quotes/tenders via ProcurePro<br>
+2. CA confirms receipt of all submissions<br>
+3. Clarifications sought if pricing or scope is unclear<br><br>
+⚠️ <b>GAP:</b> Quotes sometimes received via email — not centralised in ProcurePro.`
+  },
+  {
+    keywords: ['step 6', 'selection', 'evaluate', 'evaluation', 'compare'],
+    answer: `📊 <b>Step 6 — Selection</b><br>Evaluating and comparing all tender submissions to identify the preferred subcontractor.<br><br>
+<b>Workflow:</b><br>
+1. CA/PM evaluates all submissions against scope and budget<br>
+2. Tender comparison prepared<br>
+3. Preferred subcontractor identified<br><br>
+⚠️ <b>GAP:</b> Evaluation criteria not always documented — decision rationale can be unclear.`
+  },
+  {
+    keywords: ['step 7', 'recommendation', 'recommend', 'approval'],
+    answer: `✅ <b>Step 7 — Recommendation</b><br>Formal recommendation to award the subcontract to the preferred subcontractor.<br><br>
+<b>Workflow:</b><br>
+1. CA prepares a recommendation report<br>
+2. PM reviews and approves the recommendation<br>
+3. Decision communicated to successful and unsuccessful subcontractors<br><br>
+⚠️ <b>GAP:</b> Recommendation not always formally documented before award.`
+  },
+  {
+    keywords: ['step 8', 'tender interview', 'interview', 'negotiation', 'negotiate'],
+    answer: `🤝 <b>Step 8 — Tender Interview</b><br>Meeting with the preferred subcontractor to clarify scope, price and conditions before contract execution.<br><br>
+<b>Workflow:</b><br>
+1. CA/PM meets with preferred subcontractor<br>
+2. Scope, pricing and programme discussed and confirmed<br>
+3. Any outstanding items resolved<br>
+4. Final price and terms agreed<br><br>
+⚠️ <b>GAP:</b> Interview outcomes not always recorded — agreed changes may not make it into the contract.`
+  },
+  {
+    keywords: ['step 9', 'subcontract execution', 'execution', 'execute', 'sign', 'contract', 'award'],
+    answer: `📝 <b>Step 9 — Subcontract Execution</b><br>Formal signing of the subcontract agreement.<br><br>
+<b>Workflow:</b><br>
+1. CA prepares the subcontract in ProcurePro<br>
+2. Both parties (Construction Company & Subcontractor) execute (sign) the contract<br>
+3. Signed contract stored in ProcurePro<br>
+4. Insurance and compliance documents collected<br><br>
+⚠️ <b>GAP:</b> Some contracts signed outside ProcurePro — no central record or audit trail.`
+  },
+  {
+    keywords: ['step 10', 'closeout', 'close out', 'lessons learnt', 'vendor rating', 'rate vendor', 'close'],
+    answer: `🏁 <b>Step 10 — Closeout</b><br>Final stage to formally close the procurement package at project end.<br><br>
+<b>Workflow:</b><br>
+1. Rate the vendor in ProcurePro (builds performance history)<br>
+2. All relevant team members complete Lessons Learnt<br>
+3. Procurement package formally closed<br><br>
+⚠️ <b>GAP:</b> Vendor rating and Lessons Learnt completion inconsistent — valuable knowledge lost for future projects.`
+  },
+  {
+    keywords: ['gap', 'gaps', 'issue', 'problem'],
+    answer: `⚠️ <b>Key Gaps Identified</b><br><br>
+• <b>Step 1 – Schedule:</b> Not always prepared at project start<br>
+• <b>Step 2 – SOW:</b> Changes not tracked formally<br>
+• <b>Step 3 – EOI:</b> Selection not always documented<br>
+• <b>Step 4 – RFT:</b> Some tenders issued via email<br>
+• <b>Step 5 – Quotes:</b> Submissions not always in ProcurePro<br>
+• <b>Step 6 – Selection:</b> Evaluation not always documented<br>
+• <b>Step 7 – Recommendation:</b> Not always formally recorded<br>
+• <b>Step 8 – Interview:</b> Outcomes not always captured<br>
+• <b>Step 9 – Execution:</b> Some contracts signed outside ProcurePro<br>
+• <b>Step 10 – Closeout:</b> Vendor rating & Lessons Learnt inconsistent`
+  },
+  {
+    keywords: ['role', 'roles', 'who', 'sm', 'pm', 'ca', 'sub', 'site manager', 'project manager'],
+    answer: `👥 <b>Roles</b><br><br>
+• <b>CA</b> — Contract Administrator: Leads most procurement steps — schedule, SOW, RFT, evaluation, contract preparation<br>
+• <b>PM</b> — Project Manager: Reviews and approves at key stages — SOW, recommendation, contract execution<br>
+• <b>SM</b> — Site Manager: Involved post-award — site inspections, defects<br>
+• <b>SUB</b> — Subcontractors: Responds to EOI, submits tender, signs contract`
+  },
+  {
+    keywords: ['hello', 'hi', 'hey', 'help', 'what can', 'start'],
+    answer: `👋 Hi! I can help you with questions about the procurement workflow:<br><br>
+• 📅 <b>Step 1</b> — Procurement Schedule<br>
+• 📋 <b>Step 2</b> — SOW Preparation<br>
+• 🔎 <b>Step 3</b> — Select Subbies & EOI<br>
+• 📢 <b>Step 4</b> — RFT Issue<br>
+• 💬 <b>Step 5</b> — Obtain Quotes<br>
+• 📊 <b>Step 6</b> — Selection<br>
+• ✅ <b>Step 7</b> — Recommendation<br>
+• 🤝 <b>Step 8</b> — Tender Interview<br>
+• 📝 <b>Step 9</b> — Subcontract Execution<br>
+• 🏁 <b>Step 10</b> — Closeout<br>
+• ⚠️ <b>Gaps</b> | 👥 <b>Roles</b><br><br>
+Just type a step name or number!`
+  }
+];
+
+function getAnswer(msg) {
+  const lower = msg.toLowerCase();
+  for (const faq of faqs) {
+    if (faq.keywords.some(k => lower.includes(k))) {
+      return faq.answer;
+    }
+  }
+  return `I'm not sure about that one. Try asking about:<br><b>Schedule, Scope, Tender, Award, Insurance, Variations, Claims, Defects, Close Out, Gaps,</b> or <b>Roles</b>.<br><br>Or contact Project Analyst at <a href="mailto:contact@company.com.au" style="color:#1a6b3c;">contact@company.com.au</a> 📧`;
+}
+
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  appendMessage('user', msg);
+
+  setTimeout(() => {
+    const reply = getAnswer(msg);
+    appendMessage('assistant', reply);
+  }, 400);
+}
+
+function appendMessage(role, text, isTyping = false) {
+  const messages = document.getElementById('chat-messages');
+  const id = 'msg-' + Date.now();
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.id = id;
+  div.innerHTML = `<div class="msg-bubble${isTyping ? ' typing' : ''}">${text.replace(/\n/g, '<br>')}</div>`;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  return id;
+}
+</script>
+
+<script>
+function goTo(idx) {
+  doc
